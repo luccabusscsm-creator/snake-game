@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Snake Game</title>
+
+  <style>
+    body{
+      margin:0;
+      height:100vh;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      flex-direction:column;
+      background:#111;
+      color:white;
+      font-family:Arial;
+    }
+
+    h1{
+      margin-bottom:10px;
+    }
+
+    canvas{
+      background:#222;
+      border:4px solid #00ff88;
+      box-shadow:0 0 20px #00ff88;
+    }
+
+    #score{
+      margin-top:10px;
+      font-size:22px;
+    }
+
+    button{
+      margin-top:15px;
+      padding:10px 20px;
+      border:none;
+      border-radius:10px;
+      background:#00ff88;
+      color:#111;
+      font-size:18px;
+      font-weight:bold;
+      cursor:pointer;
+      transition:0.2s;
+    }
+
+    button:hover{
+      transform:scale(1.05);
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🐍 Snake Game</h1>
+
+  <canvas id="game" width="400" height="400"></canvas>
+
+  <div id="score">Pontuação: 0</div>
+
+  <button onclick="restartGame()">🔄 Renascer</button>
+
+  <!-- Sons -->
+  <audio id="eatSound">
+    <source src="https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3" type="audio/mpeg">
+  </audio>
+
+  <audio id="gameOverSound">
+    <source src="https://assets.mixkit.co/active_storage/sfx/2220/2220-preview.mp3" type="audio/mpeg">
+  </audio>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    const box = 20;
+    const canvasSize = 400;
+
+    let snake;
+    let direction;
+    let food;
+    let score;
+    let game;
+
+    const eatSound = document.getElementById("eatSound");
+    const gameOverSound = document.getElementById("gameOverSound");
+
+    function startGame(){
+      snake = [{ x: 200, y: 200 }];
+      direction = "RIGHT";
+
+      food = {
+        x: Math.floor(Math.random() * 20) * box,
+        y: Math.floor(Math.random() * 20) * box
+      };
+
+      score = 0;
+      document.getElementById("score").innerText =
+        "Pontuação: 0";
+
+      clearInterval(game);
+      game = setInterval(draw, 100);
+    }
+
+    document.addEventListener("keydown", updateDirection);
+
+    function updateDirection(event){
+      const key = event.key;
+
+      if(key === "ArrowLeft" && direction !== "RIGHT"){
+        direction = "LEFT";
+      }
+
+      if(key === "ArrowUp" && direction !== "DOWN"){
+        direction = "UP";
+      }
+
+      if(key === "ArrowRight" && direction !== "LEFT"){
+        direction = "RIGHT";
+      }
+
+      if(key === "ArrowDown" && direction !== "UP"){
+        direction = "DOWN";
+      }
+    }
+
+    function draw(){
+
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+
+      // comida
+      ctx.fillStyle = "red";
+      ctx.fillRect(food.x, food.y, box, box);
+
+      // cobra
+      for(let i = 0; i < snake.length; i++){
+
+        ctx.fillStyle = i === 0
+          ? "#00ff88"
+          : "#00cc66";
+
+        ctx.fillRect(
+          snake[i].x,
+          snake[i].y,
+          box,
+          box
+        );
+
+        ctx.strokeStyle = "#111";
+        ctx.strokeRect(
+          snake[i].x,
+          snake[i].y,
+          box,
+          box
+        );
+      }
+
+      let snakeX = snake[0].x;
+      let snakeY = snake[0].y;
+
+      if(direction === "LEFT") snakeX -= box;
+      if(direction === "UP") snakeY -= box;
+      if(direction === "RIGHT") snakeX += box;
+      if(direction === "DOWN") snakeY += box;
+
+      // Comer comida
+      if(snakeX === food.x &&
+         snakeY === food.y){
+
+        eatSound.play();
+
+        score++;
+
+        document.getElementById("score").innerText =
+          "Pontuação: " + score;
+
+        food = {
+          x: Math.floor(Math.random() * 20) * box,
+          y: Math.floor(Math.random() * 20) * box
+        };
+
+      } else {
+        snake.pop();
+      }
+
+      const newHead = {
+        x: snakeX,
+        y: snakeY
+      };
+
+      // colisão
+      if(
+        snakeX < 0 ||
+        snakeY < 0 ||
+        snakeX >= canvasSize ||
+        snakeY >= canvasSize ||
+        collision(newHead, snake)
+      ){
+
+        gameOverSound.play();
+
+        clearInterval(game);
+
+        setTimeout(() => {
+          alert("💀 Game Over!\nPontuação: " + score);
+        }, 100);
+
+        return;
+      }
+
+      snake.unshift(newHead);
+    }
+
+    function collision(head, array){
+      for(let i = 0; i < array.length; i++){
+
+        if(
+          head.x === array[i].x &&
+          head.y === array[i].y
+        ){
+          return true;
+        }
+      }
+
+      return false;
+    }
+
+    function restartGame(){
+      startGame();
+    }
+
+    startGame();
+  </script>
+
+</body>
+</html>
